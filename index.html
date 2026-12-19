@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>香港巴士卡通短片 Hong Kong Bus Cartoon</title>
+<meta name="description" content="香港巴士兩幕卡通短片：巴士站等巴士，3M巴士去學校就得喇。">
+<meta name="theme-color" content="#FFF4E0">
+<meta name="app-version" content="v1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="香港巴士">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2b2b;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans HK", "Noto Sans CJK HK", "Microsoft JhengHei", sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  svg#film { width: 100vw; height: 100vh; display: block; }
+  .scene { transition: opacity .6s ease; }
+  .hidden-scene { opacity: 0; }
+  #busMove { transition: transform 3.2s cubic-bezier(.2,.7,.3,1); }
+  .wheel { transform-box: fill-box; transform-origin: center; }
+  .rolling .wheel { animation: spin 1.1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bob { animation: bob 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom center; }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  #cover, #end { }
+  .btn-txt { font-weight: 800; fill: #fff; }
+  .tap { cursor: pointer; }
+  #caption { font-weight: 800; }
+  #notice { font-size: 26px; fill: #8a2b0f; font-weight: 700; }
+  @media (prefers-reduced-motion: reduce) { .bob, .rolling .wheel { animation: none; } }
+</style>
+</head>
+<body>
+<div id="stage">
+<svg id="film" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" role="img" aria-label="香港巴士卡通短片">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset="1" stop-color="#eaf7ff"/></linearGradient>
+    <linearGradient id="busRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8413a"/><stop offset="1" stop-color="#c62828"/></linearGradient>
+    <symbol id="person" overflow="visible">
+      <ellipse cx="0" cy="6" rx="46" ry="10" fill="#000" opacity=".12"/>
+      <rect x="-30" y="-150" width="24" height="150" rx="11" fill="var(--pants)"/>
+      <rect x="6" y="-150" width="24" height="150" rx="11" fill="var(--pants)"/>
+      <rect x="-34" y="-12" width="32" height="16" rx="7" fill="#3b2f2a"/>
+      <rect x="2" y="-12" width="32" height="16" rx="7" fill="#3b2f2a"/>
+      <path d="M-50,-150 Q-56,-270 0,-276 Q56,-270 50,-150 Z" fill="var(--shirt)"/>
+      <rect x="-70" y="-262" width="22" height="110" rx="11" fill="var(--shirt)"/>
+      <rect x="48" y="-262" width="22" height="110" rx="11" fill="var(--shirt)"/>
+      <circle cx="-59" cy="-150" r="12" fill="var(--skin)"/>
+      <circle cx="59" cy="-150" r="12" fill="var(--skin)"/>
+      <rect x="-14" y="-296" width="28" height="30" fill="var(--skin)"/>
+      <circle cx="0" cy="-330" r="48" fill="var(--skin)"/>
+      <path d="M-48,-340 Q-44,-386 0,-384 Q44,-386 48,-340 Q30,-360 0,-356 Q-30,-360 -48,-340Z" fill="var(--hair)"/>
+      <circle cx="-17" cy="-330" r="5.5" fill="#2b211c"/>
+      <circle cx="17" cy="-330" r="5.5" fill="#2b211c"/>
+      <circle cx="-28" cy="-314" r="7" fill="#f5a3a3" opacity=".7"/>
+      <circle cx="28" cy="-314" r="7" fill="#f5a3a3" opacity=".7"/>
+      <path d="M-13,-310 Q0,-298 13,-310" stroke="#9b4a3a" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="elder" overflow="visible">
+      <use href="#person"/>
+      <circle cx="0" cy="-372" r="20" fill="#e8e8e8"/>
+      <path d="M-44,-352 Q-48,-380 -20,-384 L-30,-350Z" fill="#e8e8e8"/>
+      <path d="M44,-352 Q48,-380 20,-384 L30,-350Z" fill="#e8e8e8"/>
+      <circle cx="-17" cy="-330" r="15" fill="none" stroke="#5a4a40" stroke-width="3.5"/>
+      <circle cx="17" cy="-330" r="15" fill="none" stroke="#5a4a40" stroke-width="3.5"/>
+      <line x1="-2" y1="-330" x2="2" y2="-330" stroke="#5a4a40" stroke-width="3.5"/>
+      <line x1="62" y1="-160" x2="72" y2="4" stroke="#8d6e63" stroke-width="8" stroke-linecap="round"/>
+      <path d="M56,-176 Q62,-190 72,-176" stroke="#8d6e63" stroke-width="8" fill="none" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="miniBus" overflow="visible">
+      <rect x="-34" y="-24" width="68" height="40" rx="8" fill="#fff"/>
+      <rect x="-28" y="-18" width="24" height="16" rx="3" fill="#d32f2f"/>
+      <rect x="2" y="-18" width="24" height="16" rx="3" fill="#d32f2f"/>
+      <circle cx="-20" cy="18" r="7" fill="#333"/>
+      <circle cx="20" cy="18" r="7" fill="#333"/>
+    </symbol>
+  </defs>
+
+  <!-- background shared -->
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <circle cx="1380" cy="120" r="62" fill="#ffe082"/>
+  <g fill="#fff" opacity=".95">
+    <ellipse cx="300" cy="130" rx="110" ry="40"/><ellipse cx="370" cy="105" rx="70" ry="42"/><ellipse cx="230" cy="110" rx="60" ry="36"/>
+    <ellipse cx="1000" cy="90" rx="100" ry="36"/><ellipse cx="1060" cy="70" rx="60" ry="36"/>
+  </g>
+  <!-- distant buildings -->
+  <g opacity=".55">
+    <rect x="40" y="250" width="150" height="330" fill="#c9d6e3"/><rect x="210" y="190" width="120" height="390" fill="#d7c9e3"/>
+    <rect x="350" y="290" width="160" height="290" fill="#cfe3d3"/><rect x="1080" y="220" width="140" height="360" fill="#e3d6c9"/>
+    <rect x="1240" y="160" width="130" height="420" fill="#c9d6e3"/><rect x="1390" y="270" width="170" height="310" fill="#e0d3e8"/>
+  </g>
+  <g fill="#ffffff" opacity=".6">
+    <rect x="70" y="280" width="26" height="30"/><rect x="120" y="280" width="26" height="30"/><rect x="70" y="340" width="26" height="30"/><rect x="120" y="340" width="26" height="30"/>
+    <rect x="240" y="220" width="24" height="30"/><rect x="280" y="220" width="24" height="30"/><rect x="1270" y="200" width="24" height="30"/><rect x="1310" y="200" width="24" height="30"/>
+  </g>
+  <!-- road and pavement -->
+  <rect x="0" y="560" width="1600" height="120" fill="#cfc6ba"/>
+  <rect x="0" y="560" width="1600" height="14" fill="#b3a89a"/>
+  <rect x="0" y="680" width="1600" height="220" fill="#6d6f75"/>
+  <rect x="0" y="680" width="1600" height="12" fill="#e8e2d6"/>
+  <g fill="#f4f1e8">
+    <rect x="40" y="790" width="150" height="14" rx="6"/><rect x="300" y="790" width="150" height="14" rx="6"/><rect x="560" y="790" width="150" height="14" rx="6"/>
+    <rect x="820" y="790" width="150" height="14" rx="6"/><rect x="1080" y="790" width="150" height="14" rx="6"/><rect x="1340" y="790" width="150" height="14" rx="6"/>
+  </g>
+
+  <!-- ======== Scene 1: bus stop ======== -->
+  <g id="scene1" class="scene">
+    <!-- Hong Kong bus stop sign: red pole, plate 「巴士站」, small bus on top -->
+    <g id="busStopSign" aria-label="巴士站牌">
+      <rect x="196" y="170" width="28" height="500" rx="8" fill="#d32f2f" stroke="#9a1b1b" stroke-width="3"/>
+      <rect x="176" y="660" width="68" height="16" rx="6" fill="#9a1b1b"/>
+      <use href="#miniBus" x="210" y="150"/>
+      <rect x="196" y="176" width="28" height="16" fill="#d32f2f"/>
+      <rect x="110" y="190" width="200" height="250" rx="18" fill="#fffdf6" stroke="#d32f2f" stroke-width="12"/>
+      <rect x="126" y="206" width="168" height="44" rx="10" fill="#d32f2f"/>
+      <text x="210" y="239" text-anchor="middle" font-size="30" font-weight="800" fill="#fff" font-family="Noto Sans CJK HK, PingFang HK, sans-serif">BUS STOP</text>
+      <text x="210" y="330" text-anchor="middle" font-size="70" font-weight="900" fill="#c62828" font-family="Noto Sans CJK HK, PingFang HK, sans-serif">巴士</text>
+      <text x="210" y="410" text-anchor="middle" font-size="70" font-weight="900" fill="#c62828" font-family="Noto Sans CJK HK, PingFang HK, sans-serif">站</text>
+    </g>
+    <!-- shelter hint on the right -->
+    <g opacity=".9">
+      <rect x="1230" y="330" width="14" height="340" fill="#8d9aa8"/>
+      <rect x="1530" y="330" width="14" height="340" fill="#8d9aa8"/>
+      <rect x="1200" y="306" width="370" height="30" rx="10" fill="#5c8fb8"/>
+      <rect x="1244" y="336" width="286" height="200" fill="#d8eefb" opacity=".55" stroke="#8d9aa8" stroke-width="4"/>
+      <rect x="1280" y="560" width="220" height="18" rx="8" fill="#b07a4a"/>
+      <rect x="1300" y="578" width="12" height="90" fill="#8d6e63"/><rect x="1468" y="578" width="12" height="90" fill="#8d6e63"/>
+    </g>
+    <!-- people waiting -->
+    <g id="people">
+      <g transform="translate(420,665) scale(.62)"><g class="bob" style="--shirt:#f6a35c;--pants:#4a6fa5;--skin:#ffd8b8;--hair:#3b2a22"><use href="#person"/></g></g>
+      <g transform="translate(560,668) scale(1)"><g class="bob" style="--shirt:#7e57c2;--pants:#37474f;--skin:#ffd8b8;--hair:#2b211c;animation-delay:.4s"><use href="#person"/></g></g>
+      <g transform="translate(720,668) scale(1.04)"><g class="bob" style="--shirt:#26a69a;--pants:#5d4037;--skin:#f6c9a4;--hair:#3e2723;animation-delay:.8s"><use href="#person"/><path d="M-50,-340 Q-60,-300 -52,-250 L-36,-262 Q-40,-310 -30,-345Z" fill="#3e2723"/><path d="M50,-340 Q60,-300 52,-250 L36,-262 Q40,-310 30,-345Z" fill="#3e2723"/></g></g>
+      <g transform="translate(850,666) scale(.72)"><g class="bob" style="--shirt:#ffd54f;--pants:#6d4c41;--skin:#ffd8b8;--hair:#3b2a22;animation-delay:1.2s"><use href="#person"/></g></g>
+      <g transform="translate(1010,668) scale(.96)"><g class="bob" style="--shirt:#90a4ae;--pants:#455a64;--skin:#f3c9a8;--hair:#e0e0e0;animation-delay:.6s"><use href="#elder"/></g></g>
+      <g transform="translate(1135,668) scale(.92)"><g class="bob" style="--shirt:#ec7fa9;--pants:#7b5e57;--skin:#f6c9a4;--hair:#e6e6e6;animation-delay:1s"><use href="#elder"/></g></g>
+    </g>
+  </g>
+
+  <!-- ======== Scene 2: Hong Kong bus coming, on the right ======== -->
+  <g id="scene2" class="scene hidden-scene">
+    <!-- smaller bus stop sign at left for continuity -->
+    <g aria-label="巴士站牌" transform="translate(-40,60) scale(.9)">
+      <rect x="196" y="170" width="28" height="500" rx="8" fill="#d32f2f" stroke="#9a1b1b" stroke-width="3"/>
+      <use href="#miniBus" x="210" y="150"/>
+      <rect x="110" y="190" width="200" height="250" rx="18" fill="#fffdf6" stroke="#d32f2f" stroke-width="12"/>
+      <text x="210" y="330" text-anchor="middle" font-size="70" font-weight="900" fill="#c62828" font-family="Noto Sans CJK HK, PingFang HK, sans-serif">巴士</text>
+      <text x="210" y="410" text-anchor="middle" font-size="70" font-weight="900" fill="#c62828" font-family="Noto Sans CJK HK, PingFang HK, sans-serif">站</text>
+    </g>
+    <g transform="translate(330,665) scale(.6)"><g class="bob" style="--shirt:#f6a35c;--pants:#4a6fa5;--skin:#ffd8b8;--hair:#3b2a22"><use href="#person"/></g></g>
+    <g transform="translate(440,668) scale(.92)"><g class="bob" style="--shirt:#7e57c2;--pants:#37474f;--skin:#ffd8b8;--hair:#2b211c"><use href="#person"/></g></g>
+    <g transform="translate(545,668) scale(.9)"><g class="bob" style="--shirt:#90a4ae;--pants:#455a64;--skin:#f3c9a8;--hair:#e0e0e0"><use href="#elder"/></g></g>
+
+    <!-- Hong Kong double-decker, front facing left, driving in from the right -->
+    <g id="busMove" class="rolling" transform="translate(1040,0)">
+      <g id="bus" aria-label="香港雙層巴士，路線 3M">
+        <ellipse cx="520" cy="800" rx="470" ry="16" fill="#000" opacity=".18"/>
+        <!-- body -->
+        <rect x="70" y="250" width="900" height="520" rx="46" fill="url(#busRed)" stroke="#8e1b1b" stroke-width="5"/>
+        <path d="M70,560 L970,560 L970,600 L70,600Z" fill="#fff3d6"/>
+        <rect x="70" y="712" width="900" height="58" fill="#f3efe6"/>
+        <!-- front (left) windscreens -->
+        <rect x="92" y="282" width="150" height="150" rx="18" fill="#bfe6f5" stroke="#5b2a2a" stroke-width="5"/>
+        <rect x="92" y="470" width="150" height="150" rx="16" fill="#cdeefa" stroke="#5b2a2a" stroke-width="5"/>
+        <!-- upper deck windows -->
+        <g fill="#bfe6f5" stroke="#5b2a2a" stroke-width="5">
+          <rect x="262" y="282" width="150" height="150" rx="14"/><rect x="430" y="282" width="150" height="150" rx="14"/>
+          <rect x="598" y="282" width="150" height="150" rx="14"/><rect x="766" y="282" width="180" height="150" rx="14"/>
+        </g>
+        <!-- passengers -->
+        <g>
+          <circle cx="330" cy="360" r="26" fill="#ffd8b8"/><path d="M304,352 Q330,320 356,352Z" fill="#3b2a22"/>
+          <circle cx="680" cy="360" r="26" fill="#f6c9a4"/><path d="M654,352 Q680,322 706,352Z" fill="#5d4037"/>
+          <circle cx="850" cy="362" r="24" fill="#ffd8b8"/><path d="M826,356 Q850,330 874,356Z" fill="#2b211c"/>
+        </g>
+        <!-- lower deck windows -->
+        <g fill="#cdeefa" stroke="#5b2a2a" stroke-width="5">
+          <rect x="262" y="470" width="120" height="150" rx="14"/><rect x="400" y="470" width="120" height="150" rx="14"/>
+        </g>
+        <!-- door -->
+        <rect x="540" y="462" width="120" height="290" rx="10" fill="#bfe6f5" stroke="#5b2a2a" stroke-width="5"/>
+        <line x1="600" y1="466" x2="600" y2="748" stroke="#5b2a2a" stroke-width="4"/>
+        <rect x="680" y="470" width="120" height="150" rx="14" fill="#cdeefa" stroke="#5b2a2a" stroke-width="5"/>
+        <rect x="818" y="470" width="128" height="150" rx="14" fill="#cdeefa" stroke="#5b2a2a" stroke-width="5"/>
+        <!-- headlights -->
+        <circle cx="104" cy="650" r="18" fill="#fff59d" stroke="#8e1b1b" stroke-width="4"/>
+        <rect x="92" y="684" width="60" height="16" rx="6" fill="#333"/>
+        <!-- big route display on the side, where the route number is shown -->
+        <rect x="690" y="612" width="250" height="150" rx="18" fill="#111" stroke="#ffd54f" stroke-width="7"/>
+        <text id="routeSide" x="815" y="730" text-anchor="middle" font-size="128" font-weight="900" fill="#ffb300" font-family="Arial Black, Arial, Noto Sans CJK HK, sans-serif" letter-spacing="2">3M</text>
+        <!-- front route display, large -->
+        <rect x="96" y="196" width="190" height="86" rx="14" fill="#111" stroke="#ffd54f" stroke-width="6"/>
+        <text id="routeFront" x="191" y="264" text-anchor="middle" font-size="76" font-weight="900" fill="#ffb300" font-family="Arial Black, Arial, Noto Sans CJK HK, sans-serif">3M</text>
+        <!-- wheels -->
+        <g class="wheel"><circle cx="250" cy="770" r="62" fill="#222"/><circle cx="250" cy="770" r="30" fill="#bdbdbd"/><circle cx="250" cy="770" r="10" fill="#555"/></g>
+        <g class="wheel"><circle cx="790" cy="770" r="62" fill="#222"/><circle cx="790" cy="770" r="30" fill="#bdbdbd"/><circle cx="790" cy="770" r="10" fill="#555"/></g>
+      </g>
+    </g>
+  </g>
+
+  <!-- caption banner -->
+  <g id="captionBox" opacity="0" style="transition: opacity .3s">
+    <rect id="captionBg" x="400" y="36" width="800" height="104" rx="52" fill="#ffffff" opacity=".92" stroke="#e0561b" stroke-width="5"/>
+    <text id="caption" x="800" y="108" text-anchor="middle" font-size="64" fill="#3b2f2a" font-family="Noto Sans CJK HK, PingFang HK, sans-serif"></text>
+  </g>
+  <text id="ver" x="1580" y="886" text-anchor="end" font-size="22" fill="#ffffff" opacity=".8">v1</text>
+
+  <!-- cover -->
+  <g id="cover">
+    <rect width="1600" height="900" fill="#fff4e0" opacity=".96"/>
+    <text x="800" y="250" text-anchor="middle" font-size="110" font-weight="900" fill="#c62828" font-family="Noto Sans CJK HK, PingFang HK, sans-serif">香港巴士</text>
+    <text x="800" y="330" text-anchor="middle" font-size="56" font-weight="700" fill="#6a5a50" font-family="Noto Sans CJK HK, sans-serif">Hong Kong Bus Cartoon</text>
+    <g transform="translate(655,565) scale(.36)"><use href="#bus" /></g>
+    <g id="startBtn" class="tap" role="button" tabindex="0" aria-label="開始 Start">
+      <rect x="560" y="400" width="480" height="150" rx="75" fill="#e0561b"/>
+      <rect x="560" y="530" width="480" height="22" rx="11" fill="#a83d0e"/>
+      <text class="btn-txt" x="800" y="500" text-anchor="middle" font-size="80">▶ 開始</text>
+    </g>
+    <text id="notice" x="800" y="880" text-anchor="middle"></text>
+  </g>
+
+  <!-- end -->
+  <g id="end" opacity="0" style="pointer-events:none; transition: opacity .5s">
+    <g id="replayBtn" class="tap" role="button" tabindex="0" aria-label="再睇一次 Replay">
+      <rect x="600" y="770" width="400" height="100" rx="50" fill="#e0561b"/>
+      <text class="btn-txt" x="800" y="838" text-anchor="middle" font-size="52">↻ 再睇一次</text>
+    </g>
+  </g>
+</svg>
+</div>
+<div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
+<script>
+(function () {
+  'use strict';
+  var APP_VERSION = 'v1';
+  /* ===== 旁白字句：要改第二句，只需改 NARRATION.scene2 ===== */
+  var NARRATION = {
+    scene1: '巴士站等巴士',
+    scene2: '3M巴士去學校就得喇'
+  };
+  var PAUSE_AFTER_SCENE1_MS = 1500;   // 第一句講完之後停 1.5 秒
+  var CHILD_PITCH = 1.9;              // 較高音，似卡通小朋友
+  var CHILD_RATE = 0.85;              // 稍慢
+
+  var synth = window.speechSynthesis || null;
+  var voice = null, keep = [];
+  var T = window.__film = { version: APP_VERSION, narration: NARRATION, pauseMs: PAUSE_AFTER_SCENE1_MS, events: [], errors: [], voice: null, scene: 'cover', spoken: [] };
+  function log(name, extra) { T.events.push(Object.assign({ t: Math.round(performance.now()), name: name }, extra || {})); }
+  window.addEventListener('error', function (e) { T.errors.push(String(e.message)); });
+
+  function normLang(v) { return String(v.lang || '').replace(/_/g, '-').toLowerCase(); }
+  function scoreVoice(v) {
+    var l = normLang(v), n = String(v.name || ''), s = 0;
+    if (l === 'zh-hk' || l.indexOf('yue') === 0 || l === 'zh-hant-hk') s = 100; else return -1;
+    if (/child|kid|兒童|小朋友/i.test(n)) s += 40;
+    if (/sin-?ji|善怡/i.test(n)) s += 12;
+    if (/hiumaan|hiugaai/i.test(n)) s += 10;
+    if (/google/i.test(n)) s += 8;
+    if (/premium/i.test(n)) s += 6; else if (/enhanced|增強/i.test(n)) s += 4;
+    if (/wanlung|male|男/i.test(n)) s -= 5;
+    if (/(eddy|flo|grandma|grandpa|rocko|sandy|shelley|bubbles|bells|boing|organ|whisper|zarvox)/i.test(n)) s -= 60;
+    return s;
+  }
+  function pickVoice() {
+    if (!synth) return;
+    var vs = []; try { vs = synth.getVoices() || []; } catch (e) {}
+    var best = null, bs = -1;
+    vs.forEach(function (v) { var s = scoreVoice(v); if (s > bs) { bs = s; best = v; } });
+    voice = best;
+    T.voice = best ? { name: best.name, lang: best.lang } : null;
+    T.voiceCount = vs.length;
+  }
+  if (synth) { pickVoice(); try { synth.addEventListener('voiceschanged', pickVoice); } catch (e) { synth.onvoiceschanged = pickVoice; } }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var cover = $('cover'), scene1 = $('scene1'), scene2 = $('scene2'), busMove = $('busMove'), endG = $('end');
+  var caption = $('caption'), captionBox = $('captionBox'), notice = $('notice');
+
+  function showCaption(text) { caption.textContent = text; captionBox.setAttribute('opacity', '1'); }
+  function hideCaption() { captionBox.setAttribute('opacity', '0'); }
+
+  function unlockSpeech() {
+    if (!synth) return;
+    try {
+      // 靜音解鎖；之後不可 cancel，否則 iPhone 可能完全沒聲
+      var u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0; u.lang = 'zh-HK'; if (voice) u.voice = voice;
+      keep.push(u); u.onend = u.onerror = function () { var i = keep.indexOf(u); if (i >= 0) keep.splice(i, 1); };
+      synth.speak(u);
+    } catch (e) {}
+  }
+
+  function speak(text) {
+    return new Promise(function (resolve) {
+      if (!synth || !window.SpeechSynthesisUtterance) { log('speak-unavailable', { text: text }); return resolve('unavailable'); }
+      if (!voice) pickVoice();
+      if (!voice) { log('no-cantonese-voice', { text: text }); return resolve('no-voice'); }
+      var u = new SpeechSynthesisUtterance(text), done = false, started = false, timer;
+      u.voice = voice; u.lang = normLang(voice) || 'zh-HK';
+      u.pitch = CHILD_PITCH; u.rate = CHILD_RATE; u.volume = 1;
+      function fin(r) { if (done) return; done = true; clearTimeout(timer); var i = keep.indexOf(u); if (i >= 0) keep.splice(i, 1); log('speak-done', { text: text, result: r }); resolve(r); }
+      u.onstart = function () { started = true; log('speak-start', { text: text, voice: voice.name, pitch: u.pitch, rate: u.rate }); };
+      u.onend = function () { fin(started ? 'end' : 'end-without-start'); };
+      u.onerror = function (e) { fin('error:' + ((e && e.error) || 'unknown')); };
+      timer = setTimeout(function () { fin(started ? 'timeout' : 'timeout-without-start'); }, 3000 + 600 * text.length);
+      keep.push(u);
+      log('speak-request', { text: text });
+      try { if (synth.paused) synth.resume(); synth.speak(u); } catch (e) { fin('throw'); }
+    });
+  }
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function estimateMs(text) { return 900 + 380 * text.length; }
+
+  var runId = 0;
+  function setScene(n) {
+    T.scene = n;
+    scene1.classList.toggle('hidden-scene', n !== 1);
+    scene2.classList.toggle('hidden-scene', n !== 2);
+    log('scene', { scene: n });
+  }
+
+  async function play() {
+    var my = ++runId;
+    cover.style.display = 'none';
+    endG.style.opacity = '0'; endG.style.pointerEvents = 'none';
+    notice.textContent = '';
+    busMove.style.transition = 'none'; busMove.setAttribute('transform', 'translate(1040,0)'); busMove.classList.add('rolling');
+    setScene(1);
+    await wait(500); if (my !== runId) return;
+    showCaption(NARRATION.scene1);
+    var r1 = await speak(NARRATION.scene1); if (my !== runId) return;
+    T.spoken.push({ text: NARRATION.scene1, result: r1 });
+    if (r1 !== 'end') await wait(estimateMs(NARRATION.scene1));
+    hideCaption();
+    var pauseStart = performance.now();
+    log('pause-start');
+    await wait(PAUSE_AFTER_SCENE1_MS); if (my !== runId) return;
+    log('pause-end', { pausedMs: Math.round(performance.now() - pauseStart) });
+
+    setScene(2);
+    busMove.style.transition = '';
+    // force reflow so the transition runs
+    busMove.getBoundingClientRect();
+    busMove.setAttribute('transform', 'translate(560,0)');
+    await wait(2600); if (my !== runId) return;
+    busMove.classList.remove('rolling');
+    showCaption(NARRATION.scene2);
+    var r2 = await speak(NARRATION.scene2); if (my !== runId) return;
+    T.spoken.push({ text: NARRATION.scene2, result: r2 });
+    if (r2 !== 'end') await wait(estimateMs(NARRATION.scene2));
+    await wait(1500); if (my !== runId) return;
+    hideCaption();
+    T.scene = 'end'; log('film-end');
+    var bad = [r1, r2].filter(function (r) { return r !== 'end'; });
+    if (bad.length) {
+      T.voiceProblem = bad;
+      caption.textContent = '呢部裝置未能播出廣東話旁白';
+      captionBox.setAttribute('opacity', '1');
+      log('voice-problem-shown', { results: bad });
+    }
+    endG.style.opacity = '1'; endG.style.pointerEvents = 'auto';
+  }
+
+  function start() { unlockSpeech(); T.spoken = []; play(); }
+  function bind(el, fn) {
+    el.addEventListener('click', fn);
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
+  }
+  bind($('startBtn'), start);
+  bind($('replayBtn'), function () { T.spoken = []; play(); });
+
+  // layout: portrait gets a taller viewBox so the film fills more of the screen
+  var svg = $('film');
+  function layout() {
+    var portrait = window.innerHeight > window.innerWidth;
+    svg.setAttribute('viewBox', portrait ? '0 -350 1600 1600' : '0 0 1600 900');
+    document.body.style.background = portrait ? 'linear-gradient(#bfe6ff 0 50%, #6d6f75 50% 100%)' : '#2b2b2b';
+    svg.style.background = portrait ? '#bfe6ff' : '';
+    T.orientation = portrait ? 'portrait' : 'landscape';
+  }
+  window.addEventListener('resize', layout); layout();
+  if (synth) setTimeout(function () {
+    pickVoice();
+    if (!voice) notice.textContent = '呢部裝置未有香港廣東話聲，旁白可能未能播出。';
+  }, 1200);
+})();
+</script>
+</body>
+</html>
