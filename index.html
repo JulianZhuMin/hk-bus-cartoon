@@ -6,7 +6,7 @@
 <title>香港巴士卡通短片 Hong Kong Bus Cartoon</title>
 <meta name="description" content="香港巴士兩幕卡通短片：呢度喺巴士站，3M巴士去學校。">
 <meta name="theme-color" content="#FFF4E0">
-<meta name="app-version" content="v1.2">
+<meta name="app-version" content="v1.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="香港巴士">
@@ -34,10 +34,19 @@
   .tap { cursor: pointer; }
   #caption { font-weight: 800; }
   #notice { font-size: 26px; fill: #8a2b0f; font-weight: 700; }
+  .sr-btn {
+    position: fixed; left: 0; top: 0; width: 100%; height: 100%;
+    margin: 0; padding: 0; border: 0; opacity: 0; z-index: 6;
+    background: transparent; color: transparent;
+  }
+  .sr-btn[hidden] { display: none; }
   @media (prefers-reduced-motion: reduce) { .bob, .rolling .wheel { animation: none; } }
 </style>
 </head>
 <body>
+<audio id="voice" playsinline webkit-playsinline preload="auto"></audio>
+<button id="startHtml" class="sr-btn" type="button" aria-label="開始 Start">開始 Start</button>
+<button id="replayHtml" class="sr-btn" type="button" aria-label="再睇一次 Replay" hidden>再睇一次 Replay</button>
 <div id="stage">
 <svg id="film" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" role="img" aria-label="香港巴士卡通短片">
   <defs>
@@ -210,7 +219,7 @@
     <rect id="captionBg" x="400" y="36" width="800" height="104" rx="52" fill="#ffffff" opacity=".92" stroke="#e0561b" stroke-width="5"/>
     <text id="caption" x="800" y="108" text-anchor="middle" font-size="64" fill="#3b2f2a" font-family="Noto Sans CJK HK, PingFang HK, sans-serif"></text>
   </g>
-  <text id="ver" x="1580" y="886" text-anchor="end" font-size="22" fill="#ffffff" opacity=".8">v1.2</text>
+  <text id="ver" x="1580" y="886" text-anchor="end" font-size="22" fill="#ffffff" opacity=".8">v1.3</text>
 
   <!-- cover -->
   <g id="cover">
@@ -239,7 +248,7 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = 'v1.2';
+  var APP_VERSION = 'v1.3';
   /* ===== 旁白字句：改 NARRATION；錄音檔對應 audio/s1.mp3、audio/s2.mp3 ===== */
   var NARRATION = {
     scene1: '呢度喺巴士站',
@@ -273,41 +282,25 @@
   function showCaption(text) { caption.textContent = text; captionBox.setAttribute('opacity', '1'); }
   function hideCaption() { captionBox.setAttribute('opacity', '0'); }
 
-  /* 預先載入小朋友廣東話錄音；iPhone 要先撳開始掣解鎖音訊 */
+  /* 旁白用頁面入面的 audio 元素。撳開始嗰一下直接播出第一句，唔好先靜音再 pause，以免 iPhone 之後冇聲。 */
+  var voice = document.getElementById('voice');
   var clipReady = {};
+  function setPlaybackSession() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+  }
   Object.keys(CLIP).forEach(function (key) {
     var a = new Audio();
     a.preload = 'auto';
     a.src = CLIP[key];
-    a.setAttribute('playsinline', 'true');
     a.load();
     clipReady[key] = a;
     a.addEventListener('canplaythrough', function () { T.clipState[key] = 'ready'; log('clip-ready', { key: key }); }, { once: true });
     a.addEventListener('error', function () { T.clipState[key] = 'failed'; log('clip-failed', { key: key }); });
   });
 
-  function unlockAudio() {
-    // 在使用者手勢裡輕播靜音，解鎖 HTMLAudio；解鎖後唔好立刻永久停掉真正旁白
-    Object.keys(clipReady).forEach(function (key) {
-      var a = clipReady[key];
-      try {
-        a.muted = true; a.volume = 0;
-        var p = a.play();
-        if (p && p.then) {
-          p.then(function () {
-            a.pause(); a.currentTime = 0; a.muted = false; a.volume = 1;
-          }).catch(function () { a.muted = false; a.volume = 1; });
-        } else {
-          a.pause(); a.currentTime = 0; a.muted = false; a.volume = 1;
-        }
-      } catch (e) { try { a.muted = false; a.volume = 1; } catch (e2) {} }
-    });
-    log('audio-unlock');
-  }
-
   function speakClip(key, text) {
     return new Promise(function (resolve) {
-      var a = clipReady[key];
+      var a = voice;
       if (!a) { log('clip-missing', { key: key, text: text }); return resolve('missing'); }
       var done = false, started = false, timer;
       function fin(r) {
@@ -316,8 +309,12 @@
         log('speak-done', { text: text, key: key, result: r });
         resolve(r);
       }
-      try { a.pause(); a.currentTime = 0; } catch (e) {}
-      a.muted = false; a.volume = 1;
+      setPlaybackSession();
+      try { a.pause(); } catch (e) {}
+      a.muted = false;
+      try { a.volume = 1; } catch (e2) {}
+      a.src = CLIP[key];
+      try { a.currentTime = 0; } catch (e3) {}
       a.onplay = function () { started = true; log('speak-start', { text: text, key: key, kind: 'pre-recorded-child' }); };
       a.onended = function () { fin(started ? 'end' : 'end-without-start'); };
       a.onerror = function () { fin('error'); };
@@ -351,12 +348,14 @@
     var my = ++runId;
     cover.style.display = 'none';
     endG.style.opacity = '0'; endG.style.pointerEvents = 'none';
+    showReplayControl(false);
     notice.textContent = '';
     busMove.style.transition = 'none'; busMove.setAttribute('transform', 'translate(1040,0)'); busMove.classList.add('rolling');
     setScene(1);
-    await wait(500); if (my !== runId) return;
     showCaption(NARRATION.scene1);
-    var r1 = await speakLine('scene1'); if (my !== runId) return;
+    var r1 = primedScene1 ? await primedScene1 : await speakLine('scene1');
+    primedScene1 = null;
+    if (my !== runId) return;
     T.spoken.push({ text: NARRATION.scene1, result: r1 });
     if (r1 !== 'end') await wait(estimateMs(NARRATION.scene1));
     hideCaption();
@@ -387,15 +386,31 @@
       log('voice-problem-shown', { results: bad });
     }
     endG.style.opacity = '1'; endG.style.pointerEvents = 'auto';
+    showReplayControl(true);
   }
 
-  function start() { unlockAudio(); T.spoken = []; play(); }
+  var primedScene1 = null;
+  var startHtml = document.getElementById('startHtml');
+  var replayHtml = document.getElementById('replayHtml');
+  function showStartControl(on) { if (startHtml) startHtml.hidden = !on; }
+  function showReplayControl(on) { if (replayHtml) replayHtml.hidden = !on; }
+  function start() {
+    setPlaybackSession();
+    T.spoken = [];
+    showStartControl(false);
+    showReplayControl(false);
+    primedScene1 = speakClip('scene1', NARRATION.scene1);
+    play();
+  }
   function bind(el, fn) {
+    if (!el) return;
     el.addEventListener('click', fn);
     el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
   }
   bind($('startBtn'), start);
-  bind($('replayBtn'), function () { T.spoken = []; play(); });
+  bind(startHtml, start);
+  bind($('replayBtn'), start);
+  bind(replayHtml, start);
 
   // layout: portrait gets a taller viewBox so the film fills more of the screen
   var svg = $('film');
