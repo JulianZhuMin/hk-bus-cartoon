@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>香港巴士卡通短片 Hong Kong Bus Cartoon</title>
-<meta name="description" content="香港巴士兩幕卡通短片：巴士站等巴士，3M巴士去學校就得喇。">
+<meta name="description" content="香港巴士兩幕卡通短片：呢度喺巴士站，3M巴士去學校就得喇。">
 <meta name="theme-color" content="#FFF4E0">
-<meta name="app-version" content="v1">
+<meta name="app-version" content="v1.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="香港巴士">
@@ -210,7 +210,7 @@
     <rect id="captionBg" x="400" y="36" width="800" height="104" rx="52" fill="#ffffff" opacity=".92" stroke="#e0561b" stroke-width="5"/>
     <text id="caption" x="800" y="108" text-anchor="middle" font-size="64" fill="#3b2f2a" font-family="Noto Sans CJK HK, PingFang HK, sans-serif"></text>
   </g>
-  <text id="ver" x="1580" y="886" text-anchor="end" font-size="22" fill="#ffffff" opacity=".8">v1</text>
+  <text id="ver" x="1580" y="886" text-anchor="end" font-size="22" fill="#ffffff" opacity=".8">v1.1</text>
 
   <!-- cover -->
   <g id="cover">
@@ -239,45 +239,32 @@
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = 'v1';
-  /* ===== 旁白字句：要改第二句，只需改 NARRATION.scene2 ===== */
+  var APP_VERSION = 'v1.1';
+  /* ===== 旁白字句：改 NARRATION；錄音檔對應 audio/s1.mp3、audio/s2.mp3 ===== */
   var NARRATION = {
-    scene1: '巴士站等巴士',
+    scene1: '呢度喺巴士站',
     scene2: '3M巴士去學校就得喇'
   };
+  var CLIP = {
+    scene1: './audio/s1.mp3?v=' + encodeURIComponent(APP_VERSION),
+    scene2: './audio/s2.mp3?v=' + encodeURIComponent(APP_VERSION)
+  };
   var PAUSE_AFTER_SCENE1_MS = 1500;   // 第一句講完之後停 1.5 秒
-  var CHILD_PITCH = 1.9;              // 較高音，似卡通小朋友
-  var CHILD_RATE = 0.85;              // 稍慢
 
-  var synth = window.speechSynthesis || null;
-  var voice = null, keep = [];
-  var T = window.__film = { version: APP_VERSION, narration: NARRATION, pauseMs: PAUSE_AFTER_SCENE1_MS, events: [], errors: [], voice: null, scene: 'cover', spoken: [] };
+  var currentAudio = null;
+  var T = window.__film = {
+    version: APP_VERSION,
+    narration: NARRATION,
+    pauseMs: PAUSE_AFTER_SCENE1_MS,
+    events: [],
+    errors: [],
+    voice: { kind: 'pre-recorded-child-cantonese', clips: CLIP },
+    scene: 'cover',
+    spoken: [],
+    clipState: {}
+  };
   function log(name, extra) { T.events.push(Object.assign({ t: Math.round(performance.now()), name: name }, extra || {})); }
   window.addEventListener('error', function (e) { T.errors.push(String(e.message)); });
-
-  function normLang(v) { return String(v.lang || '').replace(/_/g, '-').toLowerCase(); }
-  function scoreVoice(v) {
-    var l = normLang(v), n = String(v.name || ''), s = 0;
-    if (l === 'zh-hk' || l.indexOf('yue') === 0 || l === 'zh-hant-hk') s = 100; else return -1;
-    if (/child|kid|兒童|小朋友/i.test(n)) s += 40;
-    if (/sin-?ji|善怡/i.test(n)) s += 12;
-    if (/hiumaan|hiugaai/i.test(n)) s += 10;
-    if (/google/i.test(n)) s += 8;
-    if (/premium/i.test(n)) s += 6; else if (/enhanced|增強/i.test(n)) s += 4;
-    if (/wanlung|male|男/i.test(n)) s -= 5;
-    if (/(eddy|flo|grandma|grandpa|rocko|sandy|shelley|bubbles|bells|boing|organ|whisper|zarvox)/i.test(n)) s -= 60;
-    return s;
-  }
-  function pickVoice() {
-    if (!synth) return;
-    var vs = []; try { vs = synth.getVoices() || []; } catch (e) {}
-    var best = null, bs = -1;
-    vs.forEach(function (v) { var s = scoreVoice(v); if (s > bs) { bs = s; best = v; } });
-    voice = best;
-    T.voice = best ? { name: best.name, lang: best.lang } : null;
-    T.voiceCount = vs.length;
-  }
-  if (synth) { pickVoice(); try { synth.addEventListener('voiceschanged', pickVoice); } catch (e) { synth.onvoiceschanged = pickVoice; } }
 
   var $ = function (id) { return document.getElementById(id); };
   var cover = $('cover'), scene1 = $('scene1'), scene2 = $('scene2'), busMove = $('busMove'), endG = $('end');
@@ -286,34 +273,67 @@
   function showCaption(text) { caption.textContent = text; captionBox.setAttribute('opacity', '1'); }
   function hideCaption() { captionBox.setAttribute('opacity', '0'); }
 
-  function unlockSpeech() {
-    if (!synth) return;
-    try {
-      // 靜音解鎖；之後不可 cancel，否則 iPhone 可能完全沒聲
-      var u = new SpeechSynthesisUtterance(' ');
-      u.volume = 0; u.lang = 'zh-HK'; if (voice) u.voice = voice;
-      keep.push(u); u.onend = u.onerror = function () { var i = keep.indexOf(u); if (i >= 0) keep.splice(i, 1); };
-      synth.speak(u);
-    } catch (e) {}
+  /* 預先載入小朋友廣東話錄音；iPhone 要先撳開始掣解鎖音訊 */
+  var clipReady = {};
+  Object.keys(CLIP).forEach(function (key) {
+    var a = new Audio();
+    a.preload = 'auto';
+    a.src = CLIP[key];
+    a.setAttribute('playsinline', 'true');
+    a.load();
+    clipReady[key] = a;
+    a.addEventListener('canplaythrough', function () { T.clipState[key] = 'ready'; log('clip-ready', { key: key }); }, { once: true });
+    a.addEventListener('error', function () { T.clipState[key] = 'failed'; log('clip-failed', { key: key }); });
+  });
+
+  function unlockAudio() {
+    // 在使用者手勢裡輕播靜音，解鎖 HTMLAudio；解鎖後唔好立刻永久停掉真正旁白
+    Object.keys(clipReady).forEach(function (key) {
+      var a = clipReady[key];
+      try {
+        a.muted = true; a.volume = 0;
+        var p = a.play();
+        if (p && p.then) {
+          p.then(function () {
+            a.pause(); a.currentTime = 0; a.muted = false; a.volume = 1;
+          }).catch(function () { a.muted = false; a.volume = 1; });
+        } else {
+          a.pause(); a.currentTime = 0; a.muted = false; a.volume = 1;
+        }
+      } catch (e) { try { a.muted = false; a.volume = 1; } catch (e2) {} }
+    });
+    log('audio-unlock');
   }
 
-  function speak(text) {
+  function speakClip(key, text) {
     return new Promise(function (resolve) {
-      if (!synth || !window.SpeechSynthesisUtterance) { log('speak-unavailable', { text: text }); return resolve('unavailable'); }
-      if (!voice) pickVoice();
-      if (!voice) { log('no-cantonese-voice', { text: text }); return resolve('no-voice'); }
-      var u = new SpeechSynthesisUtterance(text), done = false, started = false, timer;
-      u.voice = voice; u.lang = normLang(voice) || 'zh-HK';
-      u.pitch = CHILD_PITCH; u.rate = CHILD_RATE; u.volume = 1;
-      function fin(r) { if (done) return; done = true; clearTimeout(timer); var i = keep.indexOf(u); if (i >= 0) keep.splice(i, 1); log('speak-done', { text: text, result: r }); resolve(r); }
-      u.onstart = function () { started = true; log('speak-start', { text: text, voice: voice.name, pitch: u.pitch, rate: u.rate }); };
-      u.onend = function () { fin(started ? 'end' : 'end-without-start'); };
-      u.onerror = function (e) { fin('error:' + ((e && e.error) || 'unknown')); };
-      timer = setTimeout(function () { fin(started ? 'timeout' : 'timeout-without-start'); }, 3000 + 600 * text.length);
-      keep.push(u);
-      log('speak-request', { text: text });
-      try { if (synth.paused) synth.resume(); synth.speak(u); } catch (e) { fin('throw'); }
+      var a = clipReady[key];
+      if (!a) { log('clip-missing', { key: key, text: text }); return resolve('missing'); }
+      var done = false, started = false, timer;
+      function fin(r) {
+        if (done) return; done = true; clearTimeout(timer);
+        if (currentAudio === a) currentAudio = null;
+        log('speak-done', { text: text, key: key, result: r });
+        resolve(r);
+      }
+      try { a.pause(); a.currentTime = 0; } catch (e) {}
+      a.muted = false; a.volume = 1;
+      a.onplay = function () { started = true; log('speak-start', { text: text, key: key, kind: 'pre-recorded-child' }); };
+      a.onended = function () { fin(started ? 'end' : 'end-without-start'); };
+      a.onerror = function () { fin('error'); };
+      timer = setTimeout(function () { fin(started ? 'timeout' : 'timeout-without-start'); }, 12000);
+      currentAudio = a;
+      log('speak-request', { text: text, key: key });
+      var p = a.play();
+      if (p && p.then) p.catch(function (err) {
+        log('play-reject', { key: key, err: String(err && err.message || err) });
+        fin('play-rejected');
+      });
     });
+  }
+
+  function speakLine(which) {
+    return speakClip(which, NARRATION[which]);
   }
 
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -336,7 +356,7 @@
     setScene(1);
     await wait(500); if (my !== runId) return;
     showCaption(NARRATION.scene1);
-    var r1 = await speak(NARRATION.scene1); if (my !== runId) return;
+    var r1 = await speakLine('scene1'); if (my !== runId) return;
     T.spoken.push({ text: NARRATION.scene1, result: r1 });
     if (r1 !== 'end') await wait(estimateMs(NARRATION.scene1));
     hideCaption();
@@ -353,7 +373,7 @@
     await wait(2600); if (my !== runId) return;
     busMove.classList.remove('rolling');
     showCaption(NARRATION.scene2);
-    var r2 = await speak(NARRATION.scene2); if (my !== runId) return;
+    var r2 = await speakLine('scene2'); if (my !== runId) return;
     T.spoken.push({ text: NARRATION.scene2, result: r2 });
     if (r2 !== 'end') await wait(estimateMs(NARRATION.scene2));
     await wait(1500); if (my !== runId) return;
@@ -369,7 +389,7 @@
     endG.style.opacity = '1'; endG.style.pointerEvents = 'auto';
   }
 
-  function start() { unlockSpeech(); T.spoken = []; play(); }
+  function start() { unlockAudio(); T.spoken = []; play(); }
   function bind(el, fn) {
     el.addEventListener('click', fn);
     el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
@@ -387,10 +407,10 @@
     T.orientation = portrait ? 'portrait' : 'landscape';
   }
   window.addEventListener('resize', layout); layout();
-  if (synth) setTimeout(function () {
-    pickVoice();
-    if (!voice) notice.textContent = '呢部裝置未有香港廣東話聲，旁白可能未能播出。';
-  }, 1200);
+  setTimeout(function () {
+    var failed = Object.keys(CLIP).filter(function (k) { return T.clipState[k] === 'failed'; });
+    if (failed.length) notice.textContent = '旁白錄音載入唔到，請檢查網絡後再試。';
+  }, 1500);
 })();
 </script>
 </body>
